@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>EMS Field Notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10151d;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+header{background:#1c2735;padding:20px}
+h1{margin:0;font-size:25px}
+main{max-width:1000px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{background:#304258;color:white;border:1px solid #53657a;padding:13px;border-radius:9px;font:inherit;min-height:46px}
+button.active,button.primary{background:#1565c0}
+button.danger{background:#942e38}
+section{background:#1c2735;padding:16px;border-radius:12px;margin-bottom:14px}
+h2{font-size:20px;margin-top:0}
+label{display:block;color:#bbc8d8;font-size:14px;margin-bottom:12px}
+input,textarea{display:block;width:100%;background:#10151d;color:white;border:1px solid #53657a;border-radius:8px;padding:12px;font:inherit;font-size:16px;margin-top:6px}
+textarea{min-height:90px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.entry{background:#10151d;padding:12px;margin-top:10px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+canvas{width:100%;height:400px;background:white;touch-action:none;border-radius:8px}
+.notice{color:#ffcf85;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>EMS FIELD NOTES</h1>
+<small>Rapid patient documentation</small>
+</header>
+<main>
+<p class="notice">Training prototype. Fictional patients only. Notes are lost when the page closes or reloads.</p>
+<nav id="patients"></nav>
+<nav id="tabs"></nav>
+<div id="workspace"></div>
+</main>
+<script>
+const blank=()=>({fields:{},vitals:[],treatments:[],ink:[]});
+const patients=Array.from({length:5},blank);
+let current=0,tab="Patient";
+const tabs=["Patient","Vitals","History","Treatments","Notes","Summary"];
+const p=()=>patients[current];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const field=(key,label,multi=false)=>`<label>${label}${multi?`<textarea data-key="${key}">${esc(p().fields[key])}</textarea>`:`<input data-key="${key}" value="${esc(p().fields[key])}">`}</label>`;
+const vitals=[
+["BP","Blood pressure"],
+["HR","Pulse"],
+["RR","Respirations"],
+["SpO2","SpO2 %"],
+["EtCO2","EtCO2 mmHg"],
+["BGL","Glucose mg/dL"],
+["Temp","Temperature + unit"],
+["GCS","GCS"],
+["Pain","Pain 0-10"],
+["Rhythm","ECG rhythm"]
+];
+const treatments=[
+["Treatment","Treatment or medication"],
+["Dose","Dose + unit"],
+["Route","Route"],
+["Response","Patient response"]
+];
+function render(){
+document.getElementById("patients").innerHTML=patients.map((x,i)=>`<button class="${i===current?"active":""}" onclick="switchPatient(${i})">Patient ${i+1}</button>`).join("");
+document.getElementById("tabs").innerHTML=tabs.map(t=>`<button class="${t===tab?"active":""}" onclick="switchTab('${t}')">${t}</button>`).join("");
+let html="";
+if(tab==="Patient"){
+html=`<section><h2>Patient ${current+1}</h2><div class="grid">${field("Age","Age")}${field("Sex","Sex")}${field("Complaint","Chief complaint")}${field("Mental","Mental status / AVPU")}${field("Airway","Airway")}${field("Breathing","Breathing")}${field("Circulation","Circulation")}</div>${field("Assessment","Initial assessment",true)}</section>`;
+}
+if(tab==="Vitals"||tab==="Treatments"){
+let vital=tab==="Vitals";
+let list=vital?vitals:treatments;
+let records=vital?p().vitals:p().treatments;
+html=`<section><h2>${tab}</h2><div class="grid">${list.map(([k,l])=>`<label>${l}<input data-entry="${k}" value="${esc(p().fields["draft_"+tab+"_"+k])}"></label>`).join("")}</div><button class="primary" onclick="addEntry()">Save with timestamp</button></section><section><h2>Recorded ${tab}</h2>${records.map((e,i)=>`<div class="entry"><strong>${esc(e.time)}</strong>\n${esc(e.text)}<nav><button onclick="removeEntry(${i})">Remove</button></nav></div>`).join("")||"No entries yet"}</section>`;
+}
+if(tab==="History"){
+html=`<section><h2>SAMPLE</h2>${[
+["Signs","Signs and symptoms"],
+["Allergies","Allergies"],
+["Medications","Medications"],
+["Past","Past medical history"],
+["Intake","Last oral intake"],
+["Events","Events leading up"]
+].map(([k,l])=>field(k,l,true)).join("")}</section>
+<section><h2>OPQRST</h2>${[
+["Onset","Onset"],
+["Provocation","Provocation / palliation"],
+["Quality","Quality"],
+["Radiation","Region / radiation"],
+["Severity","Severity"],
+["Time","Time"]
+].map(([k,l])=>field(k,l)).join("")}</section>`;
+}
+if(tab==="Notes"){
+html=`<section><h2>Typed notes</h2>${field("Notes","Additional findings",true)}</section><section><h2>Apple Pencil notes</h2><canvas id="pad"></canvas><nav><button onclick="undoInk()">Undo</button><button class="danger" onclick="clearInk()">Clear handwriting</button></nav></section>`;
+}
+if(tab==="Summary"){
+html=`<section><h2>PCR summary</h2><textarea id="summary" style="min-height:350px" readonly>${esc(summary())}</textarea><button class="primary" onclick="copySummary()">Copy summary</button><p>Review handwritten notes separately.</p></section>`;
+}
+html+=`<button class="danger" onclick="clearPatient()">Clear Patient ${current+1}</button>`;
+document.getElementById("workspace").innerHTML=html;
+document.querySelectorAll("[data-key]").forEach(el=>el.oninput=()=>p().fields[el.dataset.key]=el.value);
+document.querySelectorAll("[data-entry]").forEach(el=>el.oninput=()=>p().fields["draft_"+tab+"_"+el.dataset.entry]=el.value);
+if(tab==="Notes")setupPad();
+}
+function switchPatient(i){current=i;render()}
+function switchTab(t){tab=t;render()}
+function addEntry(){
+const inputs=[...document.querySelectorAll("[data-entry]")];
+const text=inputs.filter(e=>e.value.trim()).map(e=>e.dataset.entry+": "+e.value.trim()).join(" | ");
+if(!text)return alert("Enter at least one value.");
+(tab==="Vitals"?p().vitals:p().treatments).push({time:new Date().toLocaleString(),text});
+inputs.forEach(e=>delete p().fields["draft_"+tab+"_"+e.dataset.entry]);
+render();
+}
+function removeEntry(i){
+if(confirm("Remove entry?")){
+(tab==="Vitals"?p().vitals:p().treatments).splice(i,1);
+render();
+}}
+function clearPatient(){
+if(confirm("Clear all notes for Patient "+(current+1)+"?")){
+patients[current]=blank();
+render();
+}}
+function summary(){
+let lines=["PATIENT "+(current+1)];
+for(const [k,v] of Object.entries(p().fields)){
+if(v&&!k.startsWith("draft_"))lines.push(k+": "+v);
+}
+lines.push("\nVITAL SIGNS");
+p().vitals.forEach(e=>lines.push(e.time+" — "+e.text));
+lines.push("\nTREATMENTS");
+p().treatments.forEach(e=>lines.push(e.time+" — "+e.text));
+if(p().ink.length)lines.push("\nHandwritten notes present. Review separately.");
+return lines.join("\n");
+}
+async function copySummary(){
+try{
+await navigator.clipboard.writeText(summary());
+alert("Summary copied.");
+}catch{
+document.getElementById("summary").select();
+alert("Use the device Copy command.");
+}}
+function setupPad(){
+const c=document.getElementById("pad");
+c.width=1000;c.height=600;
+const ctx=c.getContext("2d");
+ctx.strokeStyle="#111827";
+ctx.fillStyle="#111827";
+ctx.lineWidth=3;
+ctx.lineCap="round";
+ctx.lineJoin="round";
+function draw(){
+ctx.clearRect(0,0,c.width,c.height);
+for(const stroke of p().ink){
+if(!stroke.length)continue;
+ctx.beginPath();
+ctx.arc(stroke[0][0],stroke[0][1],1.5,0,Math.PI*2);
+ctx.fill();
+ctx.beginPath();
+ctx.moveTo(...stroke[0]);
+stroke.slice(1).forEach(pt=>ctx.lineTo(...pt));
+ctx.stroke();
+}}
+function point(e){
+const r=c.getBoundingClientRect();
+return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];
+}
+let stroke=null,active=null;
+c.onpointerdown=e=>{
+if(active!==null)return;
+e.preventDefault();
+active=e.pointerId;
+c.setPointerCapture(active);
+stroke=[point(e)];
+p().ink.push(stroke);
+draw();
+};
+c.onpointermove=e=>{
+if(stroke&&e.pointerId===active){
+stroke.push(point(e));draw();
+}};
+c.onpointerup=c.onpointercancel=e=>{
+if(e.pointerId===active){stroke=null;active=null;}
+};
+draw();
+}
+function undoInk(){p().ink.pop();setupPad()}
+function clearInk(){
+if(confirm("Clear handwriting?")){
+p().ink=[];setupPad();
+}}
+render();
+</script>
+</body>
+</html>
