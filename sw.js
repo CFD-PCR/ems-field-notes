@@ -1,10 +1,5 @@
-const CACHE = 'cfd-notes-v10';
-const ASSETS = ['./index.html','./manifest.json','./IMG_2571.jpg','./icon-192.png','./icon-512.png'];
-self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))));
-self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('cfd-notes-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', event => {
- const url = new URL(event.request.url);
- if(event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
- if(event.request.mode === 'navigate') {event.respondWith(fetch(event.request).catch(() => caches.open(CACHE).then(c => c.match('./index.html')))); return;}
- event.respondWith(caches.open(CACHE).then(c => c.match(event.request).then(hit => hit || fetch(event.request))));
-});
+const CACHE='cfd-notes-v11';
+const ASSETS=['./','./index.html','./manifest.json','./IMG_2571.jpg','./icon-192.png','./icon-512.png','./lock-patch.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(x=>new Request(x,{cache:'reload'})));await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;if(e.request.mode==='navigate'){e.respondWith((async()=>{try{const r=await fetch(e.request,{cache:'no-store'});if(r.ok)return r;}catch{}return (await caches.open(CACHE)).match('./index.html');})());return;}e.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match(e.request)||fetch(e.request);})());});
