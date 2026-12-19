@@ -3,7 +3,66 @@
 select{font:inherit;color:inherit;background:#233441;border:1px solid #526777;border-radius:9px;padding:12px;width:100%}nav{justify-content:center}h1,main>small{text-align:center;display:block}.banner{margin:-20px -20px 0;height:86px;background:linear-gradient(to bottom,#9f0402 0.000% 4.632%,#f9bd11 4.632% 17.075%,#9f0402 17.075% 27.884%,#c2cfc6 27.884% 65.304%,#9f0402 65.304% 75.295%,#f9bd11 75.295% 87.738%,#9f0402 87.738% 100.000%);display:flex;justify-content:center;align-items:center}.banner img{height:86px;max-width:100%;object-fit:contain}fieldset{border:1px solid #526777;border-radius:9px;margin:12px 0}fieldset label{display:flex;align-items:center;gap:8px;padding:7px}fieldset input{width:auto}dialog{background:#192631;color:#edf5fa;border:1px solid #526777;border-radius:12px;width:min(94vw,600px);max-height:85vh;overflow:auto}dialog::backdrop{background:#0009}
 body:not(.unlocked) .banner,body:not(.unlocked) main>h1{display:none}#gate:not([hidden]){min-height:calc(100dvh - 40px);display:flex;align-items:center;justify-content:center;text-align:center}#unlockForm{width:min(100%,360px)}.lockpatch{display:block;width:min(64vw,270px);height:auto;margin:0 auto 18px}#unlockForm h2{font-size:32px;letter-spacing:2px;margin:0 0 24px}#unlockForm input{text-align:center}#unlockForm button{width:100%}
 .patient-panel .grid{align-items:start;margin-bottom:14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.patient-panel .grid>label{align-content:start;align-self:start;grid-auto-rows:max-content;gap:5px;min-width:0}.patient-panel .grid input,.patient-panel .grid select,.patient-panel .grid textarea{min-width:0;width:100%;margin:0}.patient-panel #dobStatus:empty{display:none}@media(max-width:480px){.patient-panel .grid{grid-template-columns:minmax(0,1fr)}}
-</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V13</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V13</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog></div></main><script>
+/* Offline protocol library */
+#chiefProtocolSuggestions{background:#112631;border:1px solid #335763;border-radius:12px;padding:12px;margin:0 0 15px}
+#chiefProtocolSuggestions[hidden],#protocolDialog [hidden]{display:none!important}
+#chiefProtocolSuggestions h3{font-size:16px;margin:0 0 7px;color:#d9f5f8}
+.protocol-suggestion-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.protocol-suggestion-heading button{min-height:42px;font-size:14px;padding:8px 12px}
+.protocol-suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:10px}
+.protocol-result{display:block;width:100%;text-align:left;background:#223744;border:1px solid #526777;margin:0;padding:12px;border-radius:9px}
+.protocol-result strong{display:block;font-size:16px;line-height:1.35}
+.protocol-result small{display:block;margin-top:5px;font-size:13px;line-height:1.4}
+#protocolDialog{width:min(96vw,860px);max-height:94dvh;padding:0;background:#101820;overflow-y:auto}
+#protocolDialog::backdrop{background:#000d}
+.protocol-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#192631;position:sticky;top:0;z-index:2;border-bottom:1px solid #526777}
+.protocol-top h2{font-size:22px;margin:0}
+.protocol-body{padding:14px 16px}
+.protocol-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.protocol-actions button{font-size:15px;min-height:44px}
+.protocol-status{font-size:14px;color:#b9cbd8;margin:8px 0;line-height:1.5}
+.protocol-error{color:#ffc7b2!important}
+.protocol-muted{font-size:15px;color:#b9cbd8}
+.protocol-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0 8px}
+.protocol-filter input,.protocol-filter select{min-width:0;width:100%;font-size:16px}
+#protocolMatchCount{display:block;margin-bottom:9px}
+#protocolResults{display:grid;gap:8px}
+.protocol-empty{padding:22px 10px;color:#b9cbd8;text-align:center;line-height:1.5}
+.protocol-empty h3{color:#edf5fa}
+#protocolDocTitle{margin:10px 0 4px;font-size:23px;line-height:1.28}
+#protocolDocSection{display:block;margin-bottom:14px}
+.protocol-pagebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.protocol-pagebar button{min-height:44px;padding:9px 12px}
+.protocol-pagebar label{display:flex;align-items:center;gap:8px;font-size:13px;flex:1;min-width:120px}
+.protocol-pagebar input{padding:0;min-width:80px;accent-color:#1eacb5}
+#protocolImageViewport{background:#e3e7eb;max-height:62dvh;overflow:auto;border-radius:6px;overscroll-behavior:contain}
+#protocolPageImage{display:block;max-width:none;height:auto;width:100%;min-width:100%;object-fit:contain}
+#protocolDialog .protocol-note{font-size:13px;color:#b9cbd8;line-height:1.4;margin:8px 0}
+@media(max-width:600px){.protocol-filter{grid-template-columns:1fr}#protocolDialog{width:98vw;max-height:96dvh}.protocol-body{padding:12px}.protocol-top{padding:12px}.protocol-result strong{font-size:15px}}
+</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V14</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V14</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog><dialog id="protocolDialog" aria-label="Heartland protocol library">
+  <div class="protocol-top"><h2>Heartland Protocols</h2><button id="protocolClose" type="button">Close</button></div>
+  <div class="protocol-body">
+    <p id="protocolStatus" class="protocol-status" aria-live="polite">Checking saved reference…</p>
+    <div id="protocolBrowser">
+      <div class="protocol-actions">
+        <button type="button" id="protocolInstall">Import protocol pack</button><input id="protocolFile" type="file" hidden>
+        <button type="button" id="protocolFullPDF" hidden>Save full PDF</button>
+        <button type="button" id="protocolRemove" class="danger" hidden>Remove pack</button>
+      </div>
+      <p class="protocol-note">Reference only. Confirm that the installed protocols are current with Medical Direction. Search and suggestions do not diagnose or prescribe treatment.</p>
+      <div class="protocol-filter"><label>Search protocols<input type="search" id="protocolSearch" placeholder="Chest pain, stroke, airway…"></label><label>Section<select id="protocolScope"><option value="">All sections</option></select></label></div>
+      <small id="protocolMatchCount"></small><div id="protocolResults"></div>
+    </div>
+    <div id="protocolViewer" hidden>
+      <button id="protocolBack" type="button">← Protocol list</button>
+      <h3 id="protocolDocTitle"></h3><small id="protocolDocSection"></small>
+      <div class="protocol-pagebar"><button id="protocolPrev" type="button">Previous</button><strong id="protocolPageCount" aria-live="polite"></strong><button id="protocolNext" type="button">Next</button><label>Zoom <input id="protocolZoom" type="range" min="100" max="250" step="25" value="100"></label></div>
+      <div id="protocolImageViewport"><img id="protocolPageImage" alt=""></div>
+      <p class="protocol-note">Original protocol page. Use the page controls for multi-page documents; use the full PDF to follow its clickable cross-links.</p>
+    </div>
+  </div>
+</dialog>
+</div></main><script>
 const fresh=()=>({info:{},history:{},vitals:[],treatments:[],notes:'',ink:[],drafts:{}});let records=Array.from({length:5},fresh),patient=0,tab='Patient';const $=id=>document.getElementById(id), r=()=>records[patient],stamp=()=>new Date().toLocaleString(),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const groups={Patient:['Age','Sex','Chief complaint','Initial impression'],History:['Signs and symptoms','Allergies','Medications','Past medical history','Last oral intake','Events leading up','Onset','Provocation / palliation','Quality','Region / radiation','Severity','Time']},vf=['Systolic BP','Diastolic BP','Pulse','Respirations','SpO2 (%)','EtCO2 (mmHg)','Glucose (mg/dL)','Temperature / unit','Pain (0–10)'],tf=['Treatment / medication','Dose / unit','Route','Response'];
 function fields(names,obj={},area=false){return '<div class="grid">'+names.map(n=>'<label>'+n+(area?'<textarea data-field="'+n+'">'+esc(obj[n])+'</textarea>':'<input autocomplete="off" data-field="'+n+'" value="'+esc(obj[n])+'">')+'</label>').join('')+'</div>'}
@@ -20,17 +79,17 @@ function dobFields(x){return `<label>Date of birth (MM/DD/YYYY)<input id="dob" d
 function refreshAge(){let x=r().info,v=x['Date of birth']||'';if(v){x['Age as of'] ||= localDate();x.Age=calculateAge(v,x['Age as of']);}else if(x['Age as of']){delete x.Age;delete x['Age as of'];}if($('computedAge'))$('computedAge').value=x.Age||'';if($('dobStatus'))$('dobStatus').textContent=v?(x.Age?'As of '+x['Age as of']:'Enter a valid birth date, not after the age reference date.'):(x.Age?'Previously recorded age; DOB unknown.':'');}
 
 function treatmentFields(){let d=r().drafts?.Treatments||{};let opts={'Route':['Oral','IM','IV','IO','Sublingual (SL)','Endotracheal (ETT)'],'Response':['Improved','Worsened','Unchanged']};return '<div class="grid">'+tf.map(n=>{if(!opts[n])return `<label>${n}<input data-field="${n}" autocomplete="off" value="${esc(d[n])}"></label>`;let choices=[...opts[n]];if(d[n]&&!choices.includes(d[n]))choices.push(d[n]);return `<label>${n}<select data-field="${n}"><option value="">Select</option>${choices.map(v=>`<option value="${esc(v)}" ${d[n]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`}).join('')+'</div>'}
-function patientFields(){let x=r().info;return fields(['First name','Last name'],x)+'<div class="grid">'+dobFields(x)+selectField('Sex',['Male','Female','Unknown'])+selectField('Airway',['Patent','Obstructed','Assisted','Unknown'])+'</div>'+fields(['Chief complaint','Initial assessment'],x,true)+`<fieldset><legend>Mental status (AVPU)</legend>${['Alert','Voice','Pain','Unresponsive'].map((v,i)=>`<label><input type="radio" name="avpu" data-avpu="${v} (${4-i})" ${x['Mental status']===v+' ('+(4-i)+')'?'checked':''} onchange="r().info['Mental status']=this.dataset.avpu">${v} (${4-i})</label>`).join('')}</fieldset><button onclick="openGCS()">GCS: ${esc(x.GCS||'Select score')}</button><dialog id="gcsDialog"><h2>Glasgow Coma Scale</h2>${gcsGroups.map(([name,opts],j)=>`<fieldset><legend>${name}</legend>${opts.map((v,i)=>`<label><input type="radio" name="g${j}" value="${i+1}" ${x[name]===String(i+1)?'checked':''}>${i+1} — ${v}</label>`).join('')}<label><input type="radio" name="g${j}" value="NT" ${x[name]==='NT'?'checked':''}>Not testable</label></fieldset>`).join('')}<button onclick="saveGCS()">Save GCS</button> <button onclick="$('gcsDialog').close()">Cancel</button></dialog>`}
+function patientFields(){let x=r().info;return fields(['First name','Last name'],x)+'<div class="grid">'+dobFields(x)+selectField('Sex',['Male','Female','Unknown'])+selectField('Airway',['Patent','Obstructed','Assisted','Unknown'])+'</div>'+fields(['Chief complaint','Initial assessment'],x,true)+`<div id="chiefProtocolSuggestions" hidden></div><fieldset><legend>Mental status (AVPU)</legend>${['Alert','Voice','Pain','Unresponsive'].map((v,i)=>`<label><input type="radio" name="avpu" data-avpu="${v} (${4-i})" ${x['Mental status']===v+' ('+(4-i)+')'?'checked':''} onchange="r().info['Mental status']=this.dataset.avpu">${v} (${4-i})</label>`).join('')}</fieldset><button onclick="openGCS()">GCS: ${esc(x.GCS||'Select score')}</button><dialog id="gcsDialog"><h2>Glasgow Coma Scale</h2>${gcsGroups.map(([name,opts],j)=>`<fieldset><legend>${name}</legend>${opts.map((v,i)=>`<label><input type="radio" name="g${j}" value="${i+1}" ${x[name]===String(i+1)?'checked':''}>${i+1} — ${v}</label>`).join('')}<label><input type="radio" name="g${j}" value="NT" ${x[name]==='NT'?'checked':''}>Not testable</label></fieldset>`).join('')}<button onclick="saveGCS()">Save GCS</button> <button onclick="$('gcsDialog').close()">Cancel</button></dialog>`}
 function openGCS(){$('gcsDialog').showModal()}
 function saveGCS(){let vals=gcsGroups.map((_,j)=>document.querySelector('input[name=g'+j+']:checked')?.value);if(vals.some(v=>!v)){alert('Select all three responses.');return}gcsGroups.forEach(([name],j)=>r().info[name]=vals[j]);r().info.GCS=vals.includes('NT')?'Not testable':String(vals.reduce((a,v)=>a+Number(v),0))+'/15';$('gcsDialog').close();render()}
 
 function patientLabel(x,i){return [x.info['First name'],x.info['Last name']].map(v=>(v||'').trim()).filter(Boolean).join(' ')||'Patient '+(i+1)}
 function updatePatientName(){let label=patientLabel(r(),patient);$('patients').querySelector('select').options[patient].textContent=label;$('panel').querySelector('h2').textContent=tab+' · '+label}
-function render(){ if(!key)return;queueSave(); $('patients').innerHTML=`<label>Patient<select onchange="patient=Number(this.value);render()">${records.map((x,i)=>`<option value="${i}" ${i===patient?'selected':''}>${esc(patientLabel(x,i))}</option>`).join('')}</select></label>`;$('tabs').innerHTML=['Patient','Vitals','History','Treatments','Notes'].map(t=>`<button class="${t===tab?'active':''}" onclick="tab='${t}';render()">${t}</button>`).join('');let h='<section><h2>'+tab+' · '+esc(patientLabel(r(),patient))+'</h2>';
+function render(){ if(!key)return;queueSave(); $('patients').innerHTML=`<label>Patient<select onchange="patient=Number(this.value);render()">${records.map((x,i)=>`<option value="${i}" ${i===patient?'selected':''}>${esc(patientLabel(x,i))}</option>`).join('')}</select></label>`;$('tabs').innerHTML=['Patient','Vitals','History','Treatments','Notes'].map(t=>`<button class="${t===tab?'active':''}" onclick="tab='${t}';render()">${t}</button>`).join('')+'<button type="button" onclick="openProtocolLibrary()">Protocols</button>';let h='<section><h2>'+tab+' · '+esc(patientLabel(r(),patient))+'</h2>';
 if(tab==='Patient')h+=patientFields();else if(groups[tab])h+=fields(groups[tab],r().history,true);
 if(tab==='Vitals'||tab==='Treatments'){let k=tab.toLowerCase();h+=(tab==='Vitals'?vitalFields():treatmentFields())+'<p><button onclick="addEntry()">Add timestamped entry</button></p>'+r()[k].map((e,i)=>'<article><b>'+esc(e.time)+'</b><pre>'+esc(Object.entries(e.data).filter(([k,v])=>v).map(([k,v])=>k+': '+v).join(' · '))+'</pre><button onclick="removeEntry('+i+')">Remove</button></article>').join('')}
 if(tab==='Notes')h+='<label>Typed notes<textarea id="notes">'+esc(r().notes)+'</textarea></label><h3>Freehand notes</h3><canvas id="pad" width="1200" height="640"></canvas><p><button onclick="r().ink.pop();draw()">Undo stroke</button> <button onclick="if(confirm(\'Clear handwriting?\')){r().ink=[];draw()}">Clear handwriting</button></p>';
-$('panel').classList.toggle('patient-panel',tab==='Patient');$('panel').innerHTML=h+'</section>';if(groups[tab])document.querySelectorAll('[data-field]').forEach(e=>e.oninput=()=>{if(e.id==='dob')e.value=formatDOB(e.value);(tab==='Patient'?r().info:r().history)[e.dataset.field]=e.value;if(tab==='Patient'&&['First name','Last name'].includes(e.dataset.field))updatePatientName();if(tab==='Patient'&&e.dataset.field==='Date of birth')refreshAge()});if(tab==='Patient')refreshAge();if(tab==='Notes'){$('notes').oninput=e=>r().notes=e.target.value;setupPad()} if(['Vitals','Treatments'].includes(tab)){let d=r().drafts?.[tab]||{};document.querySelectorAll("[data-field]").forEach(e=>e.value=d[e.dataset.field]||"");document.querySelectorAll("input[name=effort]").forEach(e=>e.checked=(d.Effort||"").split(", ").includes(e.value));if($("effortLabel"))$("effortLabel").textContent=d.Effort||"Select findings";} }
+$('panel').classList.toggle('patient-panel',tab==='Patient');$('panel').innerHTML=h+'</section>';if(groups[tab])document.querySelectorAll('[data-field]').forEach(e=>e.oninput=()=>{if(e.id==='dob')e.value=formatDOB(e.value);(tab==='Patient'?r().info:r().history)[e.dataset.field]=e.value;if(tab==='Patient'&&['First name','Last name'].includes(e.dataset.field))updatePatientName();if(tab==='Patient'&&e.dataset.field==='Date of birth')refreshAge()});if(tab==='Patient'){refreshAge();if(window.refreshProtocolSuggestions)window.refreshProtocolSuggestions()}if(tab==='Notes'){$('notes').oninput=e=>r().notes=e.target.value;setupPad()} if(['Vitals','Treatments'].includes(tab)){let d=r().drafts?.[tab]||{};document.querySelectorAll("[data-field]").forEach(e=>e.value=d[e.dataset.field]||"");document.querySelectorAll("input[name=effort]").forEach(e=>e.checked=(d.Effort||"").split(", ").includes(e.value));if($("effortLabel"))$("effortLabel").textContent=d.Effort||"Select findings";} }
 function vitalFields(){return '<div class="grid">'+vf.map(n=>{let field='<label>'+n+'<input autocomplete="off" data-field="'+n+'"></label>';return n==='Respirations'?'<div style="min-width:0">'+field+effortField()+'</div>':field}).join('')+'</div>'}
 function effortField(){return `<details><summary>Effort: <span id="effortLabel">Select findings</span></summary><fieldset><legend>Respiratory effort</legend>${['Normal','Slow','Fast','Deep','Shallow','Apneic'].map(v=>`<label><input type="checkbox" name="effort" value="${v}" onchange="effortChanged(this)">${v}</label>`).join('')}</fieldset></details>`}
 function effortChanged(e){let all=[...document.querySelectorAll('input[name=effort]')];if(e.checked){for(let x of all){if(x!==e&&(['Normal','Apneic'].includes(e.value)||['Normal','Apneic'].includes(x.value)||(e.value==='Slow'&&x.value==='Fast')||(e.value==='Fast'&&x.value==='Slow')||(e.value==='Deep'&&x.value==='Shallow')||(e.value==='Shallow'&&x.value==='Deep')))x.checked=false}}$('effortLabel').textContent=all.filter(x=>x.checked).map(x=>x.value).join(', ')||'Select findings'}
@@ -60,4 +119,211 @@ function activity(){if(key){if(Date.now()-lastActivity>=1800000){lockApp();retur
 for(let event of ['pointerdown','keydown','input'])document.addEventListener(event,activity,true);
 function changed(){if(!key||locking)return;if(['Vitals','Treatments'].includes(tab)){r().drafts??={};r().drafts[tab]=entryValues()}queueSave()}
 document.addEventListener('input',changed);document.addEventListener('change',changed);document.addEventListener('click',()=>{if(key)queueSave()});document.addEventListener('pointerup',()=>{if(key)queueSave()});setInterval(()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()},1000);document.addEventListener('visibilitychange',()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()});gate();
-</script><script>let registration; async function checkUpdate(manual=true){try{if(!navigator.onLine){if(manual)alert('Offline — connect to check for updates.');return;} registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}); await registration.update(); if(manual)alert('Update check completed. If an update is available, close and reopen the app after saving.');}catch(e){if(manual)alert('Update check failed. Try again online.');}} if('serviceWorker' in navigator){checkUpdate(false);window.addEventListener('online',()=>checkUpdate(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});}</script></html>
+</script><script>let registration; async function checkUpdate(manual=true){try{if(!navigator.onLine){if(manual)alert('Offline — connect to check for updates.');return;} registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}); await registration.update(); if(manual)alert('Update check completed. If an update is available, close and reopen the app after saving.');}catch(e){if(manual)alert('Update check failed. Try again online.');}} if('serviceWorker' in navigator){checkUpdate(false);window.addEventListener('online',()=>checkUpdate(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});}</script><script>
+/* CFD Notes V14: a local-only, importable protocol reference. No patient text or protocol bytes are transmitted. */
+(()=> {
+'use strict';
+const $p=id=>document.getElementById(id);
+const DB='cfd-protocol-library-v1', STORE='packs', SLOT='active', MAX=400*1024*1024;
+let active=null, loading=null, loadError='', selected=null, pageIndex=0, objectURL=null, pdfURL=null, generation=0, searchTimer=null;
+const escp=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function openDB(){return new Promise((resolve,reject)=>{
+ if(!window.indexedDB){reject(Error('Local storage is not available on this device.'));return;}
+ const req=indexedDB.open(DB,1);
+ req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};
+ req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('Unable to open local storage'));req.onblocked=()=>reject(Error('Close other CFD Notes windows and try again.'));
+})}
+async function localRecord(mode,file){const db=await openDB();return new Promise((resolve,reject)=>{
+ let result;
+ const txn=db.transaction(STORE,mode), store=txn.objectStore(STORE);
+ const req=mode==='readonly'?store.get(SLOT):file?store.put(file,SLOT):store.delete(SLOT);
+ req.onsuccess=()=>{result=req.result};
+ txn.oncomplete=()=>{db.close();resolve(result)};
+ txn.onabort=txn.onerror=()=>{db.close();reject(txn.error||req.error||Error('Local storage operation failed'));};
+})}
+async function parsePack(file){
+ if(!(file instanceof Blob)||file.size<13||file.size>MAX)throw Error('Choose a valid Heartland .cfdpack file (maximum 400 MB).');
+ const header=await file.slice(0,12).arrayBuffer();
+ const magic=new TextDecoder().decode(header.slice(0,8));
+ if(magic!=='CFDPR001')throw Error('This is not a supported CFD protocol pack. Choose the .cfdpack file, not the PDF.');
+ const size=new DataView(header).getUint32(8,true);
+ if(size<2||size>4*1024*1024||12+size>file.size)throw Error('Invalid protocol pack header.');
+ let m;try{m=JSON.parse(await file.slice(12,12+size).text())}catch{throw Error('The pack index is damaged. Download another copy.')}
+ const base=12+size, bodyLength=file.size-base;
+ if(m.schema!==1||m.bodyLength!==bodyLength||!Array.isArray(m.items)||!m.items.length||m.items.length>2500)throw Error('Incomplete or unsupported protocol pack.');
+ const validRange=v=>v&&Number.isSafeInteger(v.offset)&&Number.isSafeInteger(v.length)&&v.offset>=0&&v.length>0&&v.offset+v.length<=bodyLength;
+ const ids=new Set();
+ for(const item of m.items){
+  if(typeof item.id!=='string'||ids.has(item.id)||typeof item.title!=='string'||typeof item.section!=='string'||!Array.isArray(item.images)||!item.images.length||item.pages!==item.images.length||item.images.some(v=>!validRange(v)||!Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||v.width<1||v.height<1||v.width>5000||v.height>5000))throw Error('The pack contains an invalid document entry.');
+  ids.add(item.id);
+ }
+ if(m.pdf&&!validRange(m.pdf))throw Error('The full manual is incomplete.');
+ if(m.sourceDocuments!==m.items.length||m.originalPages!==m.items.reduce((s,i)=>s+i.pages,0))throw Error('Protocol count does not match the pack index.');
+ return {file,m,base};
+}
+async function ensurePack(){
+ if(active)return active;if(loading)return loading;
+ loading=(async()=>{try{const file=await localRecord('readonly');if(file)active=await parsePack(file);loadError='';return active;}catch(e){loadError=e.message||'Unable to read saved protocols.';return null}finally{loading=null;}})();
+ return loading;
+}
+const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const stop=new Set('a an the and or of to from for in on with at pt patient c o complains complaint chief states reports has have is was were been since today adult pediatric peds medical protocols protocol procedure general unknown unspecified'.split(' '));
+// Navigation aliases only: common EMS wording/abbreviations -> searchable subject names.
+// No treatment recommendations, dose calculations, triage or diagnoses are generated.
+const aliases=[
+ [/(?:\bsob\b|shortness of breath|difficulty breathing|trouble breathing|dyspnea|respiratory distress)/,['respiratory emergencies','airway management','breathing']],
+ [/(?:\bams\b|altered mental status|confusion|confused)/,['altered mental status']],
+ [/(?:\bcva\b|stroke|stroke symptoms|face droop|facial droop|slurred speech)/,['stroke']],
+ [/(?:\bcp\b|chest pain|chest pressure)/,['chest pain']],
+ [/(?:\bseizures?\b|convulsions?)/,['seizure']],
+ [/(?:abdominal pain|stomach pain|belly pain|\babd pain\b)/,['abdominal pain','gi bleeding']],
+ [/(?:\bod\b|overdose|poisoning)/,['overdose','poisoning']],
+ [/(?:\bglucose\b|blood sugar|hypoglycemia|hyperglycemia|diabetic)/,['diabetic emergency','diabetic emergencies']],
+ [/(?:allergic reaction|anaphylaxis|allergy)/,['allergic reaction']],
+ [/(?:\bcardiac arrest\b|pulseless|\bcpr\b)/,['cardiac arrest']],
+ [/(?:\bmvc\b|\bmva\b|motor vehicle collision|car accident|trauma|\bfall\b)/,['trauma']],
+ [/(?:\bbleeding\b|hemorrhage)/,['hemorrhage control','bleeding']],
+ [/(?:\bfever\b|febrile)/,['fever']],
+ [/(?:\bburns?\b)/,['burns']],
+ [/(?:\bwheezing\b|asthma)/,['wheezing','asthma']],
+ [/(?:\bshock\b|hypotension|low blood pressure)/,['hypotension','shock']],
+ [/(?:childbirth|labor|delivery)/,['labor','delivery','childbirth']],
+ [/(?:\bchf\b|pulmonary edema)/,['chf','pulmonary edema']],
+ [/(?:\bcopd\b)/,['copd']],
+ [/(?:\bsyncope\b|fainting|passed out)/,['syncope']],
+ [/(?:\bbradycardia\b)/,['bradycardia']],
+ [/(?:\btachycardia\b)/,['tachycardia']],
+ [/(?:head injury|head trauma)/,['head injury']],
+ [/(?:\bsepsis\b)/,['sepsis']],
+ [/(?:\bopioid\b|\bopiate\b)/,['opiate overdose']]
+];
+function matchItems(query,items,suggestions=false,scope=''){
+ const q=normalize(query), terms=[...new Set(q.split(' ').filter(w=>w.length>1&&!stop.has(w)))];
+ const phrases=aliases.filter(([re])=>re.test(q)).flatMap(([,p])=>p);
+ let found=items.filter(i=>!scope||i.section===scope).map((i,index)=>{
+  const title=normalize(i.title),section=normalize(i.section);
+  const titleWords=new Set(title.split(' '));let score=0;
+  if(q&&title.includes(q))score+=45;
+  for(const word of terms){if(titleWords.has(word))score+=9;else if(word.length>=4&&title.split(' ').some(t=>t.startsWith(word)||word.startsWith(t)&&t.length>=4))score+=5;else if(!suggestions&&section.includes(word))score+=2;}
+  for(const phrase of phrases){if(phrase==='trauma'&&suggestions){if(section.includes('trauma')&&title.includes('general approach'))score+=22;else if(title.includes('trauma'))score+=3;}else if(title.includes(phrase))score+=phrase.includes(' ')?22:12;else if(phrase==='breathing'&&section.includes('airway breathing')&&title.includes('airway management'))score+=6;}
+  if(suggestions&& !/(adult medical protocols|adult trauma protocols|pediatric medical protocols|pediatric airway protocols|pediatric trauma protocols|emr protocols)/.test(section))score=0;
+  if(suggestions&& title==='cover')score=0;
+  if(suggestions&&/\b(opioid|opiate)\b/.test(q)&&title.includes('overdose')&&!/(opiate|opioid|general|poisoning overdose)/.test(title))score=0;
+  return {i,score,index};
+ });
+ if(!q)return suggestions?[]:found.map(v=>v.i);
+ const sorted=found.filter(v=>v.score>0).sort((a,b)=>b.score-a.score||a.index-b.index);
+ if(!suggestions)return sorted.map(v=>v.i);
+ const floor=Math.max(12,(sorted[0]?.score||0)*.35), seen=new Set();return sorted.filter(v=>{const k=v.i.images[0].offset+':'+v.i.images[0].length;if(v.score<floor||seen.has(k))return false;seen.add(k);return true;}).map(v=>v.i);
+}
+function itemButton(item){return '<button type="button" class="protocol-result" data-protocol-open="'+escp(item.id)+'"><strong>'+escp(item.title)+'</strong><small>'+escp(item.section)+' · '+item.pages+' '+(item.pages===1?'page':'pages')+'</small></button>'}
+function statusText(message,error=false){const el=$p('protocolStatus');if(el){el.textContent=message;el.classList.toggle('protocol-error',error)}}
+async function updateSuggestions(){
+ const host=$p('chiefProtocolSuggestions'),input=document.querySelector('[data-field="Chief complaint"]');
+ if(!host||!input)return;
+ const raw=input.value.trim(); if(raw.length<2){host.hidden=true;host.replaceChildren();return}
+ const token=++generation;host.hidden=false;host.innerHTML='<h3>Suggested protocols</h3><small>Checking local reference…</small>';
+ const pack=await ensurePack();if(token!==generation||!host.isConnected||input.value.trim()!==raw)return;
+ if(!pack){host.innerHTML='<h3>Suggested protocols</h3><small>Install the Heartland protocol pack once to enable offline matches.</small><button type="button" onclick="openProtocolLibrary()">Open Protocols</button>';return}
+ const matches=matchItems(raw,pack.m.items,true).slice(0,5);
+ host.innerHTML='<div class="protocol-suggestion-heading"><h3>Suggested protocols</h3><button type="button" onclick="openProtocolLibrary(true)">Search all</button></div><small>Reference matches only. Verify the correct protocol and patient assessment.</small>'+(matches.length?'<div class="protocol-suggestions">'+matches.map(itemButton).join('')+'</div>':'<p class="protocol-muted">No clear title match. Search the library manually.</p>');
+}
+window.refreshProtocolSuggestions=()=>{
+ clearTimeout(searchTimer);
+ const input=document.querySelector('[data-field="Chief complaint"]');
+ if(!input)return;
+ if(!input.dataset.protocolHook){input.dataset.protocolHook='true';input.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(updateSuggestions,130)});}
+ updateSuggestions();
+};
+function clearPageURL(){if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}}
+function cleanViewer(){clearPageURL();if(pdfURL){URL.revokeObjectURL(pdfURL);pdfURL=null}selected=null;pageIndex=0;const img=$p('protocolPageImage');if(img)img.removeAttribute('src')}
+function showList(){cleanViewer();$p('protocolViewer').hidden=true;$p('protocolBrowser').hidden=false;renderList()}
+function refreshPackControls(){
+ const ready=!!active;
+ $p('protocolInstall').textContent=ready?'Replace pack':'Import protocol pack';
+ $p('protocolFullPDF').hidden=!ready||!active?.m.pdf;
+ $p('protocolRemove').hidden=!ready;
+ $p('protocolSearch').disabled=!ready;$p('protocolScope').disabled=!ready;
+ const scope=$p('protocolScope'),old=scope.value;
+ scope.replaceChildren(new Option('All sections',''));
+ if(ready){for(const s of [...new Set(active.m.items.map(x=>x.section))])scope.add(new Option(s,s));if([...scope.options].some(o=>o.value===old))scope.value=old;}
+ statusText(ready?active.m.sourceDocuments+' documents · '+active.m.originalPages+' original pages · saved on this device. Update log starts '+active.m.updateLog+'.':loadError||'Choose the Heartland .cfdpack from Files. Nothing is uploaded.',!!loadError&&!ready);
+}
+function renderList(){
+ const holder=$p('protocolResults'),q=$p('protocolSearch').value,scope=$p('protocolScope').value;
+ if(!active){holder.innerHTML='<div class="protocol-empty"><h3>No protocol pack installed</h3><p>Download the Heartland pack to Files and import it here. Once imported, the reference can work offline.</p></div>';return}
+ const matches=matchItems(q,active.m.items,false,scope);
+ $p('protocolMatchCount').textContent=matches.length+' '+(matches.length===1?'document':'documents');
+ holder.innerHTML=matches.length?matches.map(itemButton).join(''):'<p class="protocol-muted">No matches. Try a shorter search or a different section.</p>';
+}
+function showPage(){
+ if(!selected||!active)return;
+ clearPageURL();const ref=selected.images[pageIndex];const blob=active.file.slice(active.base+ref.offset,active.base+ref.offset+ref.length,'image/webp');
+ objectURL=URL.createObjectURL(blob);
+ const img=$p('protocolPageImage');
+ img.onerror=()=>statusText('This page image could not be opened. Use the full PDF or replace the pack.',true);
+ img.src=objectURL;img.alt=selected.title+', page '+(pageIndex+1);
+ $p('protocolPageCount').textContent=(pageIndex+1)+' / '+selected.pages;
+ $p('protocolPrev').disabled=pageIndex===0;$p('protocolNext').disabled=pageIndex===selected.pages-1;
+ $p('protocolImageViewport').scrollTop=0;$p('protocolImageViewport').scrollLeft=0;
+ $p('protocolZoom').value=100;img.style.width='100%';
+}
+async function showDocument(id){
+ const dialog=$p('protocolDialog');if(!dialog.open)dialog.showModal();
+ await ensurePack();if(!dialog.open)return;refreshPackControls();
+ const item=active?.m.items.find(i=>i.id===id);if(!item){showList();return;}
+ selected=item;pageIndex=0;
+ $p('protocolBrowser').hidden=true;$p('protocolViewer').hidden=false;
+ $p('protocolDocTitle').textContent=item.title;$p('protocolDocSection').textContent=item.section+' · Original PDF page '+item.pdfPage;
+ showPage();
+}
+window.openProtocolLibrary=async(fromChief=false)=>{
+ const dialog=$p('protocolDialog');
+ if(!dialog.open)dialog.showModal();
+ if(fromChief){const complaint=document.querySelector('[data-field="Chief complaint"]');$p('protocolSearch').value=complaint?.value||'';}
+ showList();statusText('Checking saved reference…');await ensurePack();
+ if(!dialog.open)return;refreshPackControls();renderList();
+};
+async function importPack(event){
+ const f=event.target.files?.[0];event.target.value='';if(!f)return;
+ $p('protocolInstall').disabled=true;statusText('Validating and saving the pack locally…');
+ try{
+  const p=await parsePack(f);
+  if(active&&!confirm('Replace the installed protocol reference? Patient notes are not affected.')){refreshPackControls();return}
+  await localRecord('readwrite',f);
+  const stored=await localRecord('readonly');
+  if(!stored||stored.size!==f.size)throw Error('The pack could not be saved. Keep the downloaded copy and try again.');
+  active=await parsePack(stored);loadError='';showList();refreshPackControls();window.refreshProtocolSuggestions();
+ }catch(e){statusText(e.message||'Import failed. The file was not installed.',true)}
+ finally{$p('protocolInstall').disabled=false;}
+}
+async function removePack(){
+ if(!active||!confirm('Remove only the installed protocol reference? Your patient notes and original file will not be affected.'))return;
+ try{await localRecord('readwrite',null);active=null;showList();refreshPackControls();window.refreshProtocolSuggestions()}catch(e){statusText('Unable to remove protocol pack.',true)}
+}
+function openPDF(){
+ if(!active?.m.pdf)return;
+ if(pdfURL)URL.revokeObjectURL(pdfURL);
+ const ref=active.m.pdf;
+ pdfURL=URL.createObjectURL(active.file.slice(active.base+ref.offset,active.base+ref.offset+ref.length,'application/pdf'));
+ const a=document.createElement('a');a.href=pdfURL;a.target='_blank';a.rel='noopener';a.download='Heartland EMS Protocol Manual.pdf';document.body.append(a);a.click();a.remove();
+ // Keep the object URL valid until the dialog closes so iOS can finish its download.
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-protocol-open]');if(b&&($p('protocolDialog').contains(b)||$p('chiefProtocolSuggestions')?.contains(b)))showDocument(b.dataset.protocolOpen);
+});
+$p('protocolFile').addEventListener('change',importPack);
+$p('protocolInstall').addEventListener('click',()=>$p('protocolFile').click());
+$p('protocolFullPDF').addEventListener('click',openPDF);
+$p('protocolRemove').addEventListener('click',removePack);
+$p('protocolBack').addEventListener('click',showList);
+$p('protocolClose').addEventListener('click',()=>$p('protocolDialog').close());
+$p('protocolDialog').addEventListener('close',()=>{cleanViewer();$p('protocolSearch').value='';$p('protocolResults').replaceChildren();$p('protocolViewer').hidden=true;$p('protocolBrowser').hidden=false;});
+$p('protocolSearch').addEventListener('input',renderList);
+$p('protocolScope').addEventListener('change',renderList);
+$p('protocolPrev').addEventListener('click',()=>{if(selected&&pageIndex>0){pageIndex--;showPage()}});
+$p('protocolNext').addEventListener('click',()=>{if(selected&&pageIndex+1<selected.pages){pageIndex++;showPage()}});
+$p('protocolZoom').addEventListener('input',e=>$p('protocolPageImage').style.width=e.target.value+'%');
+})();
+
+</script></html>
