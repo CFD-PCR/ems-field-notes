@@ -39,7 +39,25 @@ body:not(.unlocked) .banner,body:not(.unlocked) main>h1{display:none}#gate:not([
 #protocolPageImage{display:block;max-width:none;height:auto;width:100%;min-width:100%;object-fit:contain}
 #protocolDialog .protocol-note{font-size:13px;color:#b9cbd8;line-height:1.4;margin:8px 0}
 @media(max-width:600px){.protocol-filter{grid-template-columns:1fr}#protocolDialog{width:98vw;max-height:96dvh}.protocol-body{padding:12px}.protocol-top{padding:12px}.protocol-result strong{font-size:15px}}
-</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V15</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V15</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog><dialog id="protocolDialog" aria-label="Heartland protocol library">
+.protocol-age-note{margin:.5rem 0;color:var(--text,#e2e8f0);font-size:.87rem;line-height:1.35}.protocol-alternates{margin-top:.55rem}.protocol-alternates summary{cursor:pointer;font-weight:600;padding:.4rem 0}
+.notes-calculator{border:1px solid #335763;background:#112631;padding:14px;margin:0 0 16px;border-radius:12px}
+.notes-calculator summary{cursor:pointer;font-weight:600;color:#d9f5f8;font-size:19px;line-height:1.4;padding:4px 0}.calc-content{display:grid;gap:12px;margin-top:12px}
+.calc-card{background:#192631;border:1px solid #526777;border-radius:10px;padding:13px;display:grid;gap:10px;min-width:0}
+.calc-card h4{margin:0;font-size:17px;color:#edf5fa}.calc-card h5{margin:0 0 7px;font-size:15px;color:#b9cbd8}
+.calc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:end}
+.calc-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.calc-card label{font-size:14px;min-width:0;gap:5px}.calc-card input,.calc-card select{min-width:0;width:100%;font-size:16px;min-height:45px;padding:10px}
+.calc-output{background:#10212b;border:1px solid #335763;border-radius:8px;min-height:45px;display:grid;gap:4px;align-content:center;padding:10px 12px;color:#d9f5f8;font-weight:600;font-size:18px}
+.calc-output strong{font-size:24px}.calc-output small{font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.calc-help,.calc-concentration small{font-size:13px;color:#b9cbd8;line-height:1.45;margin:0;display:block}
+.calc-concentration{padding:10px;border:1px solid #526777;border-radius:8px}.calc-concentration small{margin-top:8px}
+.calc-actions{display:flex;flex-wrap:wrap;gap:8px}.calc-actions button{font-size:15px}
+.calc-actions button:first-child{background:#087e89}
+.calc-error{color:#ffc7b2!important}
+.notes-calculator [hidden]{display:none!important}
+@media(max-width:560px){.calc-row{grid-template-columns:1fr 1fr}.calc-row>label:first-child{grid-column:1/-1}.calc-two{grid-template-columns:1fr 1fr}.calc-two>label:first-child{grid-column:auto}}
+
+</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V16.1</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V16.1</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog><dialog id="protocolDialog" aria-label="Heartland protocol library">
   <div class="protocol-top"><h2>Heartland Protocols</h2><button id="protocolClose" type="button">Close</button></div>
   <div class="protocol-body">
     <p id="protocolStatus" class="protocol-status" aria-live="polite">Checking saved reference…</p>
@@ -85,11 +103,103 @@ function saveGCS(){let vals=gcsGroups.map((_,j)=>document.querySelector('input[n
 
 function patientLabel(x,i){return [x.info['First name'],x.info['Last name']].map(v=>(v||'').trim()).filter(Boolean).join(' ')||'Patient '+(i+1)}
 function updatePatientName(){let label=patientLabel(r(),patient);$('patients').querySelector('select').options[patient].textContent=label;$('panel').querySelector('h2').textContent=tab+' · '+label}
+// Standalone arithmetic. No medication selection, dose recommendations, patient data or protocol inference.
+const CALC_MASS={g:1000,mg:1,mcg:0.001};
+const CALC_VOLUME={L:1000,mL:1,'µL':0.001};
+const CALC_WEIGHT={lb:0.45359237,kg:1};
+function calcPositive(raw){
+ const s=String(raw??'').trim();
+ if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return null;
+ const n=Number(s);return Number.isFinite(n)&&n>0?n:null;
+}
+function calcNumber(n){
+ if(!Number.isFinite(n)||n<=0||n<0.000001||n>1000000000)return null;
+ const str=new Intl.NumberFormat('en-US',{useGrouping:false,maximumSignificantDigits:8}).format(n);
+ return {text:str,approx:Number(str)!==n&&Math.abs(Number(str)-n)>Math.abs(n)*1e-13};
+}
+function calcConvert(raw,from,to,factors){
+ const n=calcPositive(raw);
+ if(n===null||!Object.prototype.hasOwnProperty.call(factors,from)||!Object.prototype.hasOwnProperty.call(factors,to))return null;
+ return calcNumber(n*factors[from]/factors[to]);
+}
+function calcMedication({mode,amount,amountUnit,labelAmount,labelUnit,labelVolume}){
+ const a=calcPositive(amount),h=calcPositive(labelAmount),v=calcPositive(labelVolume);
+ if(a===null||h===null||v===null)return {error:'Enter positive numbers for all three quantities.'};
+ const labelIsMass=Object.prototype.hasOwnProperty.call(CALC_MASS,labelUnit),labelIsUnits=labelUnit==='units';
+ if(!labelIsMass&&!labelIsUnits)return {error:'Choose the unit printed on the medication label.'};
+ if(mode==='volume'){
+  const amountIsMass=Object.prototype.hasOwnProperty.call(CALC_MASS,amountUnit);
+  if(!amountIsMass&&amountUnit!=='units')return {error:'Choose the ordered dose unit.'};
+  if(labelIsMass!==amountIsMass)return {error:'Mass and medication units cannot be converted into one another.'};
+  const converted=labelIsMass?a*CALC_MASS[amountUnit]/CALC_MASS[labelUnit]:a;
+  const convertedDisplay=calcNumber(converted);
+  const result=calcNumber((converted/h)*v);
+  if(!result||!convertedDisplay)return {error:'Result is outside the calculator display range. Verify independently.'};
+  return {result,unit:'mL',equation:convertedDisplay.text+' '+labelUnit+' ÷ '+labelAmount+' '+labelUnit+' × '+labelVolume+' mL',exceeds:(converted/h)>1};
+ }
+ if(mode==='amount'){
+  const result=calcNumber((a/v)*h);
+  if(!result)return {error:'Result is outside the calculator display range. Verify independently.'};
+  return {result,unit:labelUnit,equation:amount+' mL ÷ '+labelVolume+' mL × '+labelAmount+' '+labelUnit,exceeds:a>v};
+ }
+ return {error:'Choose a calculation.'};
+}
+function calcOptions(opts,selected=''){return opts.map(([v,label])=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(label)+'</option>').join('')}
+function notesCalculator(){
+ const mass=[['g','g (grams)'],['mg','mg (milligrams)'],['mcg','mcg (micrograms)']];
+ const med=[['','Choose unit'],...mass,['units','units']];
+ const volumes=[['mL','mL (milliliters)'],['L','L (liters)'],['µL','µL (microliters)']];
+ const numeric=(id,placeholder='')=>'<input id="'+id+'" inputmode="decimal" type="text" autocomplete="off" placeholder="'+esc(placeholder)+'" maxlength="25">';
+ const convert=(id,title,factors,defaultFrom,defaultTo)=>'<div class="calc-card"><h4>'+title+'</h4><div class="calc-row"><label>Amount'+numeric(id+'Value')+'</label><label>From<select id="'+id+'From">'+calcOptions(factors,defaultFrom)+'</select></label><label>To<select id="'+id+'To">'+calcOptions(factors,defaultTo)+'</select></label></div><output class="calc-output" id="'+id+'Result" aria-live="polite">Enter an amount.</output></div>';
+ return '<details class="notes-calculator" id="notesCalculator"><summary>Calculator</summary><div class="calc-content">'+
+  convert('calcWeight','Weight',[['lb','lb (pounds)'],['kg','kg (kilograms)']],'lb','kg')+
+  convert('calcMass','Medication unit conversion',mass,'mg','mcg')+
+  convert('calcVolume','Volume conversion',volumes,'mL','L')+
+  '<div class="calc-card"><h4>Medication dose &amp; volume</h4><p class="calc-help">Enter an authorized dose and the actual concentration printed on the medication label. No dosing recommendation is made.</p>'+
+  '<label>Medication name (optional)<input id="calcMedicationName" type="text" autocomplete="off" maxlength="80" placeholder="Medication"></label>'+
+  '<label>Calculate<select id="calcMedMode"><option value="volume">Dose → volume (mL)</option><option value="amount">Volume (mL) → medication amount</option></select></label>'+
+  '<div class="calc-row calc-two"><label id="calcMedAmountLabel">Ordered dose'+numeric('calcMedAmount')+'</label><label id="calcMedUnitLabel">Dose unit<select id="calcMedUnit">'+calcOptions(med)+'</select></label></div>'+
+  '<div class="calc-concentration"><h5>Concentration on label</h5><div class="calc-row"><label>Medication amount'+numeric('calcLabelAmount')+'</label><label>Amount unit<select id="calcLabelUnit">'+calcOptions(med)+'</select></label><label>In how many mL'+numeric('calcLabelVolume')+'</label></div><small>Enter the full label ratio, such as X mg in Y mL. Do not assume a standard strength.</small></div>'+
+  '<div class="calc-actions"><button type="button" id="calcMedRun">Calculate</button><button type="button" id="calcMedClear">Clear medication</button></div>'+
+  '<output class="calc-output" id="calcMedResult" aria-live="polite">Enter dose and label concentration.</output>'+
+  '<p class="calc-help">Verify the medication, concentration, units, authorized dose and calculated volume independently before use. Results are arithmetic only and are not added to the patient record.</p></div></div></details>';
+}
+function setupNotesCalculator(){
+ const host=$('notesCalculator');if(!host)return;
+ const by=id=>$(id);
+ const show=(out,msg,error=false)=>{out.textContent=msg;out.classList.toggle('calc-error',error)};
+ for(const [id,table] of [['calcWeight',CALC_WEIGHT],['calcMass',CALC_MASS],['calcVolume',CALC_VOLUME]]){
+  const val=by(id+'Value'),from=by(id+'From'),to=by(id+'To'),out=by(id+'Result');
+  const update=()=>{if(!val.value.trim()){show(out,'Enter an amount.');return}
+   const res=calcConvert(val.value,from.value,to.value,table);
+   show(out,res?(res.approx?'≈ ':'')+res.text+' '+to.value:'Enter a positive number within the supported display range.',!res);
+  };
+  val.addEventListener('input',update);from.addEventListener('change',update);to.addEventListener('change',update);
+ }
+ const mode=by('calcMedMode'),amount=by('calcMedAmount'),unit=by('calcMedUnit'),labelAmount=by('calcLabelAmount'),labelUnit=by('calcLabelUnit'),labelVolume=by('calcLabelVolume'),out=by('calcMedResult');
+ const reset=()=>show(out,mode.value==='volume'?'Enter dose and label concentration.':'Enter volume and label concentration.');
+ const setMode=()=>{amount.value='';unit.value='';by('calcMedAmountLabel').firstChild.nodeValue=mode.value==='volume'?'Ordered dose':'Entered volume (mL)';by('calcMedUnitLabel').hidden=mode.value!=='volume';reset()};
+ mode.addEventListener('change',setMode);
+ for(const el of [amount,unit,labelAmount,labelUnit,labelVolume,by('calcMedicationName')])el.addEventListener('input',reset);
+ // Some browser versions use change rather than input for selects.
+ for(const el of [unit,labelUnit])el.addEventListener('change',reset);
+ by('calcMedRun').addEventListener('click',()=>{
+  const c=calcMedication({mode:mode.value,amount:amount.value,amountUnit:unit.value,labelAmount:labelAmount.value,labelUnit:labelUnit.value,labelVolume:labelVolume.value});
+  if(c.error){show(out,c.error,true);return}
+  out.replaceChildren();out.classList.remove('calc-error');
+  const answer=document.createElement('strong');answer.textContent=(c.result.approx?'≈ ':'')+c.result.text+' '+c.unit;
+  const equation=document.createElement('small');equation.textContent=c.equation;
+  out.append(answer,equation);
+  if(c.exceeds){const warning=document.createElement('small');warning.className='calc-error';warning.textContent='Result uses more than the entered label volume. Recheck the label and calculation.';out.append(warning)}
+ });
+ by('calcMedClear').addEventListener('click',()=>{for(const el of [amount,unit,labelAmount,labelUnit,labelVolume,by('calcMedicationName')])el.value='';mode.value='volume';setMode()});
+}
+
 function render(){ if(!key)return;queueSave(); $('patients').innerHTML=`<label>Patient<select onchange="patient=Number(this.value);render()">${records.map((x,i)=>`<option value="${i}" ${i===patient?'selected':''}>${esc(patientLabel(x,i))}</option>`).join('')}</select></label>`;$('tabs').innerHTML=['Patient','Vitals','History','Treatments','Notes'].map(t=>`<button class="${t===tab?'active':''}" onclick="tab='${t}';render()">${t}</button>`).join('')+'<button type="button" onclick="openProtocolLibrary()">Protocols</button>';let h='<section><h2>'+tab+' · '+esc(patientLabel(r(),patient))+'</h2>';
 if(tab==='Patient')h+=patientFields();else if(groups[tab])h+=fields(groups[tab],r().history,true);
 if(tab==='Vitals'||tab==='Treatments'){let k=tab.toLowerCase();h+=(tab==='Vitals'?vitalFields():treatmentFields())+'<p><button onclick="addEntry()">Add timestamped entry</button></p>'+r()[k].map((e,i)=>'<article><b>'+esc(e.time)+'</b><pre>'+esc(Object.entries(e.data).filter(([k,v])=>v).map(([k,v])=>k+': '+v).join(' · '))+'</pre><button onclick="removeEntry('+i+')">Remove</button></article>').join('')}
-if(tab==='Notes')h+='<label>Typed notes<textarea id="notes">'+esc(r().notes)+'</textarea></label><h3>Freehand notes</h3><canvas id="pad" width="1200" height="640"></canvas><p><button onclick="r().ink.pop();draw()">Undo stroke</button> <button onclick="if(confirm(\'Clear handwriting?\')){r().ink=[];draw()}">Clear handwriting</button></p>';
-$('panel').classList.toggle('patient-panel',tab==='Patient');$('panel').innerHTML=h+'</section>';if(groups[tab])document.querySelectorAll('[data-field]').forEach(e=>e.oninput=()=>{if(e.id==='dob')e.value=formatDOB(e.value);(tab==='Patient'?r().info:r().history)[e.dataset.field]=e.value;if(tab==='Patient'&&['First name','Last name'].includes(e.dataset.field))updatePatientName();if(tab==='Patient'&&e.dataset.field==='Date of birth')refreshAge()});if(tab==='Patient'){refreshAge();if(window.refreshProtocolSuggestions)window.refreshProtocolSuggestions()}if(tab==='Notes'){$('notes').oninput=e=>r().notes=e.target.value;setupPad()} if(['Vitals','Treatments'].includes(tab)){let d=r().drafts?.[tab]||{};document.querySelectorAll("[data-field]").forEach(e=>e.value=d[e.dataset.field]||"");document.querySelectorAll("input[name=effort]").forEach(e=>e.checked=(d.Effort||"").split(", ").includes(e.value));if($("effortLabel"))$("effortLabel").textContent=d.Effort||"Select findings";} }
+if(tab==='Notes')h+=notesCalculator()+'<label>Typed notes<textarea id="notes">'+esc(r().notes)+'</textarea></label><h3>Freehand notes</h3><canvas id="pad" width="1200" height="640"></canvas><p><button onclick="r().ink.pop();draw()">Undo stroke</button> <button onclick="if(confirm(\'Clear handwriting?\')){r().ink=[];draw()}">Clear handwriting</button></p>';
+$('panel').classList.toggle('patient-panel',tab==='Patient');$('panel').innerHTML=h+'</section>';if(groups[tab])document.querySelectorAll('[data-field]').forEach(e=>e.oninput=()=>{if(e.id==='dob')e.value=formatDOB(e.value);(tab==='Patient'?r().info:r().history)[e.dataset.field]=e.value;if(tab==='Patient'&&['First name','Last name'].includes(e.dataset.field))updatePatientName();if(tab==='Patient'&&e.dataset.field==='Date of birth'){refreshAge();if(window.refreshProtocolSuggestions)window.refreshProtocolSuggestions()}});if(tab==='Patient'){refreshAge();if(window.refreshProtocolSuggestions)window.refreshProtocolSuggestions()}if(tab==='Notes'){$('notes').oninput=e=>r().notes=e.target.value;setupPad();setupNotesCalculator()} if(['Vitals','Treatments'].includes(tab)){let d=r().drafts?.[tab]||{};document.querySelectorAll("[data-field]").forEach(e=>e.value=d[e.dataset.field]||"");document.querySelectorAll("input[name=effort]").forEach(e=>e.checked=(d.Effort||"").split(", ").includes(e.value));if($("effortLabel"))$("effortLabel").textContent=d.Effort||"Select findings";} }
 function vitalFields(){return '<div class="grid">'+vf.map(n=>{let field='<label>'+n+'<input autocomplete="off" data-field="'+n+'"></label>';return n==='Respirations'?'<div style="min-width:0">'+field+effortField()+'</div>':field}).join('')+'</div>'}
 function effortField(){return `<details><summary>Effort: <span id="effortLabel">Select findings</span></summary><fieldset><legend>Respiratory effort</legend>${['Normal','Slow','Fast','Deep','Shallow','Apneic'].map(v=>`<label><input type="checkbox" name="effort" value="${v}" onchange="effortChanged(this)">${v}</label>`).join('')}</fieldset></details>`}
 function effortChanged(e){let all=[...document.querySelectorAll('input[name=effort]')];if(e.checked){for(let x of all){if(x!==e&&(['Normal','Apneic'].includes(e.value)||['Normal','Apneic'].includes(x.value)||(e.value==='Slow'&&x.value==='Fast')||(e.value==='Fast'&&x.value==='Slow')||(e.value==='Deep'&&x.value==='Shallow')||(e.value==='Shallow'&&x.value==='Deep')))x.checked=false}}$('effortLabel').textContent=all.filter(x=>x.checked).map(x=>x.value).join(', ')||'Select findings'}
@@ -120,7 +230,7 @@ for(let event of ['pointerdown','keydown','input'])document.addEventListener(eve
 function changed(){if(!key||locking)return;if(['Vitals','Treatments'].includes(tab)){r().drafts??={};r().drafts[tab]=entryValues()}queueSave()}
 document.addEventListener('input',changed);document.addEventListener('change',changed);document.addEventListener('click',()=>{if(key)queueSave()});document.addEventListener('pointerup',()=>{if(key)queueSave()});setInterval(()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()},1000);document.addEventListener('visibilitychange',()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()});gate();
 </script><script>let registration; async function checkUpdate(manual=true){try{if(!navigator.onLine){if(manual)alert('Offline — connect to check for updates.');return;} registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}); await registration.update(); if(manual)alert('Update check completed. If an update is available, close and reopen the app after saving.');}catch(e){if(manual)alert('Update check failed. Try again online.');}} if('serviceWorker' in navigator){checkUpdate(false);window.addEventListener('online',()=>checkUpdate(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});}</script><script>
-/* CFD Notes V15: a local-only, importable protocol reference. No patient text or protocol bytes are transmitted. */
+/* CFD Notes V16.1: a local-only, importable protocol reference. No patient text or protocol bytes are transmitted. */
 (()=> {
 'use strict';
 const $p=id=>document.getElementById(id);
@@ -258,17 +368,75 @@ function matchItems(query,items,suggestions=false,scope=''){
  if(!suggestions)return sorted.map(v=>v.i);
  const floor=Math.max(12,(sorted[0]?.score||0)*.35), seen=new Set();return sorted.filter(v=>{const k=v.i.images[0].offset+':'+v.i.images[0].length;if(v.score<floor||seen.has(k))return false;seen.add(k);return true;}).map(v=>v.i);
 }
+// Age changes navigation order only; source protocols remain unmodified and searchable.
+// Heartland reference IDs: general approaches 381/461 (medical), 432/488 (trauma), 359 (guidelines).
+function ageContext(display){
+ const m=/^(\d+)\s+(years?|months?|days?)$/i.exec(String(display||'').trim());
+ if(!m)return null;
+ const value=Number(m[1]);if(!Number.isSafeInteger(value)||value<0)return null;
+ const years=/^year/i.test(m[2])?value:0;
+ if(years<12)return {years,medical:'pediatric',trauma:'pediatric',note:'Pediatric references first. Verify puberty and individual protocol criteria.'};
+ if(years===12)return {years,medical:'both',trauma:'pediatric',note:'Compare adult and pediatric medical references; pediatric trauma first. Verify puberty and protocol criteria.'};
+ if(years<18)return {years,medical:'adult',trauma:'pediatric',note:'Adult medical and pediatric trauma references first. Compare pediatric medical references when applicable.'};
+ if(years===18)return {years,medical:'both',trauma:'both',note:'Age 18: confirm the applicable medical and trauma protocol; both age groups remain available.'};
+ return {years,medical:'adult',trauma:'adult',note:'Adult references first. Verify individual protocol criteria.'};
+}
+function clinicalAudience(item){
+ const section=normalize(item.section);
+ const audience=section.startsWith('pediatric ')?'pediatric':section.startsWith('adult ')?'adult':null;
+ if(!audience)return null;
+ return {audience,domain:section.includes('trauma')?'trauma':'medical'};
+}
+function rankedAgeMatches(matches,ctx){
+ if(!ctx)return {primary:matches.slice(0,5),other:matches.slice(5)};
+ const preferred=[],neutral=[],alternate=[];
+ for(const item of matches){
+  const info=clinicalAudience(item);
+  if(!info)neutral.push(item);
+  else if(ctx[info.domain]==='both'||ctx[info.domain]===info.audience)preferred.push(item);
+  else alternate.push(item);
+ }
+ // If there is no age-preferred match, clearly expose alternative references instead
+ // of presenting a different condition as a match or choosing a treatment protocol.
+ return {primary:preferred.slice(0,5),other:[...preferred.slice(5),...alternate,...neutral]};
+}
+function ageGeneralReferences(items,ctx){
+ if(!ctx)return [];
+ const ids=[];
+ for(const [domain,adult,peds] of [['medical','381','461'],['trauma','432','488']]){
+  if(ctx[domain]==='both')ids.push(adult,peds);
+  else ids.push(ctx[domain]==='adult'?adult:peds);
+ }
+ return ids.map(id=>items.find(i=>i.id===id)).filter(Boolean);
+}
+
 function itemButton(item){return '<button type="button" class="protocol-result" data-protocol-open="'+escp(item.id)+'"><strong>'+escp(item.title)+'</strong><small>'+escp(item.section)+' · '+item.pages+' '+(item.pages===1?'page':'pages')+'</small></button>'}
 function statusText(message,error=false){const el=$p('protocolStatus');if(el){el.textContent=message;el.classList.toggle('protocol-error',error)}}
 async function updateSuggestions(){
  const host=$p('chiefProtocolSuggestions'),input=document.querySelector('[data-field="Chief complaint"]');
  if(!host||!input)return;
- const raw=input.value.trim(); if(raw.length<2){host.hidden=true;host.replaceChildren();return}
- const token=++generation;host.hidden=false;host.innerHTML='<h3>Suggested protocols</h3><small>Checking local reference…</small>';
- const pack=await ensurePack();if(token!==generation||!host.isConnected||input.value.trim()!==raw)return;
+ const raw=input.value.trim(),dob=$p('dob')?.value||'',age=$p('computedAge')?.value||'';
+ const ctx=dob?ageContext(age):null;
+ const token=++generation;
+ if(raw.length<2&&!ctx){host.hidden=true;host.replaceChildren();return}
+ host.hidden=false;host.innerHTML='<h3>Suggested protocols</h3><small>Checking local reference…</small>';
+ const pack=await ensurePack();
+ if(token!==generation||!host.isConnected||input.value.trim()!==raw||($p('dob')?.value||'')!==dob||($p('computedAge')?.value||'')!==age)return;
  if(!pack){host.innerHTML='<h3>Suggested protocols</h3><small>Install the Heartland protocol pack once to enable offline matches.</small><button type="button" onclick="openProtocolLibrary()">Open Protocols</button>';return}
- const matches=matchItems(raw,pack.m.items,true).slice(0,5);
- host.innerHTML='<div class="protocol-suggestion-heading"><h3>Suggested protocols</h3><button type="button" onclick="openProtocolLibrary(true)">Search all</button></div><small>Reference matches only. Verify the correct protocol and patient assessment.</small>'+(matches.length?'<div class="protocol-suggestions">'+matches.map(itemButton).join('')+'</div>':'<p class="protocol-muted">No clear title match. Search the library manually.</p>');
+ const heading='<div class="protocol-suggestion-heading"><h3>Suggested protocols</h3><button type="button" onclick="openProtocolLibrary(true)">Search all</button></div>';
+ const note='<small>Reference matches only. Verify the correct protocol and patient assessment.</small>';
+ const ageNote=ctx?'<p class="protocol-age-note"><strong>Age: '+escp(age)+'</strong> · '+escp(ctx.note)+'</p>':'';
+ const buttons=items=>'<div class="protocol-suggestions">'+items.map(itemButton).join('')+'</div>';
+ const guide=ctx?pack.m.items.find(i=>i.id==='359'):null;
+ const guideButton=guide?'<details class="protocol-alternates"><summary>Heartland protocol guidelines</summary>'+buttons([guide])+'</details>':'';
+ if(raw.length<2){
+  host.innerHTML=heading+note+ageNote+'<small>General approach references by age. Enter chief complaint for subject-specific matches.</small>'+buttons(ageGeneralReferences(pack.m.items,ctx))+guideButton;
+  return;
+ }
+ const matches=matchItems(raw,pack.m.items,true);
+ const {primary,other}=rankedAgeMatches(matches,ctx);
+ const alternatives=other.length?(primary.length?'<details class="protocol-alternates"><summary>Other matching protocols ('+other.length+')</summary>'+buttons(other)+'</details>':'<p class="protocol-muted">No clear age-preferred title match. Review these other references for applicability.</p>'+buttons(other)):'';
+ host.innerHTML=heading+note+ageNote+(matches.length?(primary.length?buttons(primary):'')+alternatives:'<p class="protocol-muted">No clear title match. Search the library manually.</p>')+guideButton;
 }
 window.refreshProtocolSuggestions=()=>{
  clearTimeout(searchTimer);
