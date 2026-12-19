@@ -39,7 +39,7 @@ body:not(.unlocked) .banner,body:not(.unlocked) main>h1{display:none}#gate:not([
 #protocolPageImage{display:block;max-width:none;height:auto;width:100%;min-width:100%;object-fit:contain}
 #protocolDialog .protocol-note{font-size:13px;color:#b9cbd8;line-height:1.4;margin:8px 0}
 @media(max-width:600px){.protocol-filter{grid-template-columns:1fr}#protocolDialog{width:98vw;max-height:96dvh}.protocol-body{padding:12px}.protocol-top{padding:12px}.protocol-result strong{font-size:15px}}
-</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V14</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V14</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog><dialog id="protocolDialog" aria-label="Heartland protocol library">
+</style><header class="banner"><img src="IMG_2571.jpg" alt="Catoosa Fire"></header><main><h1>CFD Notes</h1><div id="gate"><form id="unlockForm"><img class="lockpatch" src="lock-patch.png" alt="Catoosa Fire patch"><h2>CFD PCR</h2><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button id="unlockButton">Unlock</button></p><small id="gateStatus"></small><p><button type="button" onclick="checkUpdate()">Check for Updates</button></p><small>V15</small></form></div><div id="workspace" hidden><nav id="patients"></nav><nav id="tabs"></nav><div id="panel"></div><p style="text-align:center"><button onclick="generatePCR()">Generate PCR</button> <button class="danger" onclick="clearPatient()">Clear Patient</button></p><p style="text-align:center"><button onclick="lockApp()">Lock</button> <button onclick="managePasswords()">Passwords</button> <small id="saveStatus"></small></p><p style="text-align:center"><button onclick="checkUpdate()">Check for Updates</button> <small>V15</small></p><dialog id="pcrDialog"><h2>Patient care report</h2><p>Training only. Handwriting is not transcribed automatically.</p><textarea id="summary" style="min-height:300px" readonly></textarea><p><button onclick="copySummary()">Copy summary</button> <button onclick="$('pcrDialog').close()">Close</button></p></dialog><dialog id="protocolDialog" aria-label="Heartland protocol library">
   <div class="protocol-top"><h2>Heartland Protocols</h2><button id="protocolClose" type="button">Close</button></div>
   <div class="protocol-body">
     <p id="protocolStatus" class="protocol-status" aria-live="polite">Checking saved reference…</p>
@@ -120,7 +120,7 @@ for(let event of ['pointerdown','keydown','input'])document.addEventListener(eve
 function changed(){if(!key||locking)return;if(['Vitals','Treatments'].includes(tab)){r().drafts??={};r().drafts[tab]=entryValues()}queueSave()}
 document.addEventListener('input',changed);document.addEventListener('change',changed);document.addEventListener('click',()=>{if(key)queueSave()});document.addEventListener('pointerup',()=>{if(key)queueSave()});setInterval(()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()},1000);document.addEventListener('visibilitychange',()=>{if(key&&Date.now()-lastActivity>=1800000)lockApp()});gate();
 </script><script>let registration; async function checkUpdate(manual=true){try{if(!navigator.onLine){if(manual)alert('Offline — connect to check for updates.');return;} registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}); await registration.update(); if(manual)alert('Update check completed. If an update is available, close and reopen the app after saving.');}catch(e){if(manual)alert('Update check failed. Try again online.');}} if('serviceWorker' in navigator){checkUpdate(false);window.addEventListener('online',()=>checkUpdate(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});}</script><script>
-/* CFD Notes V14: a local-only, importable protocol reference. No patient text or protocol bytes are transmitted. */
+/* CFD Notes V15: a local-only, importable protocol reference. No patient text or protocol bytes are transmitted. */
 (()=> {
 'use strict';
 const $p=id=>document.getElementById(id);
@@ -141,25 +141,67 @@ async function localRecord(mode,file){const db=await openDB();return new Promise
  txn.oncomplete=()=>{db.close();resolve(result)};
  txn.onabort=txn.onerror=()=>{db.close();reject(txn.error||req.error||Error('Local storage operation failed'));};
 })}
-async function parsePack(file){
- if(!(file instanceof Blob)||file.size<13||file.size>MAX)throw Error('Choose a valid Heartland .cfdpack file (maximum 400 MB).');
- const header=await file.slice(0,12).arrayBuffer();
- const magic=new TextDecoder().decode(header.slice(0,8));
- if(magic!=='CFDPR001')throw Error('This is not a supported CFD protocol pack. Choose the .cfdpack file, not the PDF.');
- const size=new DataView(header).getUint32(8,true);
- if(size<2||size>4*1024*1024||12+size>file.size)throw Error('Invalid protocol pack header.');
- let m;try{m=JSON.parse(await file.slice(12,12+size).text())}catch{throw Error('The pack index is damaged. Download another copy.')}
- const base=12+size, bodyLength=file.size-base;
- if(m.schema!==1||m.bodyLength!==bodyLength||!Array.isArray(m.items)||!m.items.length||m.items.length>2500)throw Error('Incomplete or unsupported protocol pack.');
+function readBlob(blob){
+ // Keep the original iPad Files selection alive while FileReader completes.
+ // The resulting ArrayBuffer is independent of the original file provider.
+ if(typeof FileReader==='function')return new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(Error('Unable to read the selected file. Copy it to On My iPad in Files and retry.'));
+  reader.onabort=()=>reject(Error('Reading the selected file was cancelled.'));
+  reader.readAsArrayBuffer(blob);
+ });
+ return blob.arrayBuffer();
+}
+const knownPackHashes={
+  67363571:'1fcb5b819b7175818fcc9407419ef4b16a6909a8249fa314c5e809570dc2724e',
+  40764034:'943345a0c1730b8fd44f49a764b41d8732210cd3596b091b5b6058994c64919f'
+};
+async function digestHex(bytes){
+ if(!globalThis.crypto?.subtle)throw Error('Cryptographic verification is unavailable. Open the app from its HTTPS website.');
+ return Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function parseBytes(raw,reportedSize=raw?.byteLength){
+ if(!(raw instanceof ArrayBuffer)||raw.byteLength<13||raw.byteLength>MAX)throw Error('Could not read a valid Heartland .cfdpack. Received '+String(raw?.byteLength??0)+' bytes; selected file reported '+String(reportedSize)+' bytes.');
+ const bytes=new Uint8Array(raw),magic=new TextDecoder().decode(bytes.subarray(0,8));
+ if(magic!=='CFDPR001')throw Error('Wrong file format. Choose the extracted .cfdpack file, not a ZIP or PDF.');
+ const size=new DataView(raw,0,12).getUint32(8,true);
+ if(size<2||size>4*1024*1024||12+size>raw.byteLength)throw Error('Invalid protocol index: header declares '+size+' bytes; file contains '+raw.byteLength+' bytes.');
+ let m;try{m=JSON.parse(new TextDecoder().decode(bytes.subarray(12,12+size)))}catch{throw Error('The pack index is damaged. Download another copy.')}
+ if(m.schema!==1)throw Error('Unsupported protocol pack schema: '+String(m.schema)+' (expected 1).');
+ if(!Array.isArray(m.items)||!m.items.length||m.items.length>2500)throw Error('Protocol pack index has an invalid document list.');
+ if(!Number.isSafeInteger(m.bodyLength)||m.bodyLength<1)throw Error('Protocol pack body length is not a valid integer: '+String(m.bodyLength));
+ const base=12+size, expected=base+m.bodyLength, actual=raw.byteLength;
+ if(actual<expected)throw Error('Incomplete pack: received '+actual.toLocaleString()+' of '+expected.toLocaleString()+' bytes. Selected file reported '+Number(reportedSize).toLocaleString()+' bytes. Download the ZIP again and extract it into On My iPad.');
+ if(actual>expected&&!knownPackHashes[expected])throw Error('Unexpected extra data: expected '+expected.toLocaleString()+' bytes, received '+actual.toLocaleString()+'.');
+ // When this is a known supplied archive, verify every byte. Only discard
+ // a trailing suffix if the full expected original pack verifies exactly.
+ if(knownPackHashes[expected]){
+  const exact=actual===expected?raw:raw.slice(0,expected);
+  const digest=await digestHex(exact);
+  if(digest!==knownPackHashes[expected])throw Error('Integrity check failed: all expected bytes are present, but the file differs from the original. Received '+actual.toLocaleString()+' bytes; expected '+expected.toLocaleString()+'. Download the correct ZIP and extract again.');
+  raw=exact;
+ }
+ const bodyLength=m.bodyLength, content=new Uint8Array(raw);
  const validRange=v=>v&&Number.isSafeInteger(v.offset)&&Number.isSafeInteger(v.length)&&v.offset>=0&&v.length>0&&v.offset+v.length<=bodyLength;
  const ids=new Set();
  for(const item of m.items){
-  if(typeof item.id!=='string'||ids.has(item.id)||typeof item.title!=='string'||typeof item.section!=='string'||!Array.isArray(item.images)||!item.images.length||item.pages!==item.images.length||item.images.some(v=>!validRange(v)||!Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||v.width<1||v.height<1||v.width>5000||v.height>5000))throw Error('The pack contains an invalid document entry.');
+  if(typeof item.id!=='string'||ids.has(item.id)||typeof item.title!=='string'||typeof item.section!=='string'||!Array.isArray(item.images)||!item.images.length||item.pages!==item.images.length||item.images.some(v=>!validRange(v)||!Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||v.width<1||v.height<1||v.width>5000||v.height>5000))throw Error('Invalid document entry: '+String(item.title||item.id||'Unknown document'));
+  for(const im of item.images){
+   const p=base+im.offset;
+   if(im.length<12||String.fromCharCode(...content.subarray(p,p+4))!=='RIFF'||String.fromCharCode(...content.subarray(p+8,p+12))!=='WEBP')throw Error('Missing or damaged page image in '+item.title+'.');
+  }
   ids.add(item.id);
  }
  if(m.pdf&&!validRange(m.pdf))throw Error('The full manual is incomplete.');
  if(m.sourceDocuments!==m.items.length||m.originalPages!==m.items.reduce((s,i)=>s+i.pages,0))throw Error('Protocol count does not match the pack index.');
- return {file,m,base};
+ return {raw,file:new Blob([raw],{type:'application/octet-stream'}),m,base};
+}
+async function parsePack(file){
+ if(file instanceof ArrayBuffer)return parseBytes(file);
+ if(!(file instanceof Blob))throw Error('No usable protocol pack file was found.');
+ const reportedSize=file.size;
+ if(reportedSize>MAX)throw Error('The selected file exceeds 400 MB.');
+ return parseBytes(await readBlob(file),reportedSize);
 }
 async function ensurePack(){
  if(active)return active;if(loading)return loading;
@@ -285,17 +327,19 @@ window.openProtocolLibrary=async(fromChief=false)=>{
  if(!dialog.open)return;refreshPackControls();renderList();
 };
 async function importPack(event){
- const f=event.target.files?.[0];event.target.value='';if(!f)return;
+ const f=event.target.files?.[0];if(!f)return;
  $p('protocolInstall').disabled=true;statusText('Validating and saving the pack locally…');
  try{
   const p=await parsePack(f);
   if(active&&!confirm('Replace the installed protocol reference? Patient notes are not affected.')){refreshPackControls();return}
-  await localRecord('readwrite',f);
+  statusText('Pack verified. Saving '+p.m.sourceDocuments+' documents on this device…');
+  // ArrayBuffer storage avoids iOS IndexedDB file/blob provider issues.
+  await localRecord('readwrite',p.raw);
   const stored=await localRecord('readonly');
-  if(!stored||stored.size!==f.size)throw Error('The pack could not be saved. Keep the downloaded copy and try again.');
+  if(!stored||!(stored instanceof ArrayBuffer)||stored.byteLength!==p.raw.byteLength)throw Error('The verified pack could not be saved completely. Expected '+p.raw.byteLength.toLocaleString()+' bytes; received '+Number(stored?.byteLength||0).toLocaleString()+' bytes from device storage.');
   active=await parsePack(stored);loadError='';showList();refreshPackControls();window.refreshProtocolSuggestions();
  }catch(e){statusText(e.message||'Import failed. The file was not installed.',true)}
- finally{$p('protocolInstall').disabled=false;}
+ finally{event.target.value='';$p('protocolInstall').disabled=false;}
 }
 async function removePack(){
  if(!active||!confirm('Remove only the installed protocol reference? Your patient notes and original file will not be affected.'))return;
