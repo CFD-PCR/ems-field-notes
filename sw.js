@@ -1,4 +1,4 @@
-const CACHE='cfd-notes-v11';
+const CACHE='cfd-notes-v12';
 const ASSETS=['./','./index.html','./manifest.json','./IMG_2571.jpg','./icon-192.png','./icon-512.png','./lock-patch.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(x=>new Request(x,{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();})()));
